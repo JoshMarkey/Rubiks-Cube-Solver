@@ -13,9 +13,35 @@ public class ManagerUI : MonoBehaviour
     private float[] speedupMultipliers = new float[] { 0.5f, 1f, 2f, 4f };
     private float defaultSpeed;
 
+    [SerializeField] private TextMeshProUGUI moveCounterText;
+    [SerializeField] private Image progressFill;
+
+    private int previousCompletedMoves = -1;
+    private int previousTotalMoves = -1;
+
     public void Start()
     {
         defaultSpeed = cubeController.rotationDuration;
+    }
+
+    private void Update()
+    {
+        int completedMoves = cubeController.completedMoves;
+        int totalMoves = cubeController.totalMoves;
+
+        if (completedMoves == previousCompletedMoves &&
+            totalMoves == previousTotalMoves)
+            return;
+
+        previousCompletedMoves = completedMoves;
+        previousTotalMoves = totalMoves;
+
+        moveCounterText.text = completedMoves + " / " + totalMoves;
+
+        if (totalMoves == 0)
+            progressFill.fillAmount = 0;
+        else
+            progressFill.fillAmount = (float)completedMoves / totalMoves;
     }
     public void Shuffle()
     {
@@ -33,11 +59,11 @@ public class ManagerUI : MonoBehaviour
 
         if (isRunning)
         {
-            playText.text = "Stop";
+            playText.text = "Pause";
         }
         else
         {
-            playText.text = "Start";
+            playText.text = "Resume";
         }
     }
 
@@ -45,8 +71,8 @@ public class ManagerUI : MonoBehaviour
     {
         cubeController.rotationDuration = defaultSpeed / speedupMultipliers[buttonIndex];
 
-        speedupImages[currentButtonIndex].color = new Color32(30, 42, 56, 234);
+        speedupImages[currentButtonIndex].color = new Color32(39, 51, 65, 255);
         currentButtonIndex = buttonIndex;
-        speedupImages[currentButtonIndex].color = new Color32(29, 56, 106, 255);
+        speedupImages[currentButtonIndex].color = new Color32(50, 102, 172, 255);
     }
 }

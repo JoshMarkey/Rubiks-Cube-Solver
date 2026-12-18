@@ -14,9 +14,6 @@ public class CubeController : MonoBehaviour
     [SerializeField] private MiniCubeView[] downFace;
     [SerializeField] private MiniCubeView[] leftFace;
     [SerializeField] private MiniCubeView[] rightFace;
-    [SerializeField] private MiniCubeView[] udWedge;
-    [SerializeField] private MiniCubeView[] lrWedge;
-    [SerializeField] private MiniCubeView[] fbWedge;
 
     public float rotationDuration;
 
@@ -25,12 +22,21 @@ public class CubeController : MonoBehaviour
     private bool isMoving = false;
     private bool isRunning = true;
 
+    private TwoPhaseSolver twoPhaseSolver;
+
+    public int totalMoves { get; private set; }
+    public int completedMoves { get; private set; }
+
     //Set the cube as solved by default
     void Start()
     {
         cubeState = CubeState.CreateSolved();
-        Debug.Log(cubeState.ToDebugString());
         cubeView.SyncFromState(cubeState);
+
+        CubeMoveTables moveTables = new CubeMoveTables();
+        CubePruningTables pruningTables = new CubePruningTables(moveTables);
+
+        twoPhaseSolver = new TwoPhaseSolver(moveTables, pruningTables);
     }
 
     private void Update()
@@ -47,6 +53,7 @@ public class CubeController : MonoBehaviour
 
     }
 
+
     public bool togglePlay()
     {
         isRunning = !isRunning;
@@ -57,10 +64,15 @@ public class CubeController : MonoBehaviour
     {
         if (!isRunning)
             return;
+
         if (isMoving)
             return;
-        Solver solver = new Solver();
-        StartCoroutine(ApplyMoveList(solver.SolveCube(cubeState)));
+
+        List<FaceMove> solution = twoPhaseSolver.SolveCube(cubeState);
+
+        Debug.Log("Solution length: " + solution.Count);
+
+        StartCoroutine(ApplyMoveList(solution));
     }
 
     public IEnumerator Shuffle()
@@ -73,15 +85,20 @@ public class CubeController : MonoBehaviour
 
         isMoving = true;
 
+        totalMoves = 0;
+        completedMoves = 0;
+
         int previousFace = -1;
 
         for (int i = 0; i < shuffleAmount; i++)
         {
-            int randomFace = Random.Range(0, 6);
+            int randomFace;
 
-            //Ensure the same face cannot be rotated twice in a row
-            if (randomFace == previousFace)
-                randomFace = (randomFace + 1) % 6;
+            do
+            {
+                randomFace = Random.Range(0, 6);
+            }
+            while (randomFace == previousFace);
 
             previousFace = randomFace;
 
@@ -102,7 +119,6 @@ public class CubeController : MonoBehaviour
 
 
         MiniCubeView[] face = upFace;
-        MiniCubeView[] wedge = null;
         Vector3 rotation = Vector3.zero;
 
         switch (move)
@@ -179,96 +195,6 @@ public class CubeController : MonoBehaviour
                 face = backFace;
                 rotation = new Vector3(0, 0, 180);
                 break;
-            case FaceMove.Uw:
-                face = upFace;
-                wedge = udWedge;
-                rotation = new Vector3(0, 0, -90);
-                break;
-            case FaceMove.Uwi:
-                face = upFace;
-                wedge = udWedge;
-                rotation = new Vector3(0, 0, 90);
-                break;
-            case FaceMove.Uw2:
-                face = upFace;
-                wedge = udWedge;
-                rotation = new Vector3(0, 0, 180);
-                break;
-            case FaceMove.Dw:
-                face = downFace;
-                wedge = udWedge;
-                rotation = new Vector3(0, 0, -90);
-                break;
-            case FaceMove.Dwi:
-                face = downFace;
-                wedge = udWedge;
-                rotation = new Vector3(0, 0, 90);
-                break;
-            case FaceMove.Dw2:
-                face = downFace;
-                wedge = udWedge;
-                rotation = new Vector3(0, 0, 180);
-                break;
-            case FaceMove.Lw:
-                face = leftFace;
-                wedge = lrWedge;
-                rotation = new Vector3(0, 0, -90);
-                break;
-            case FaceMove.Lwi:
-                face = leftFace;
-                wedge = lrWedge;
-                rotation = new Vector3(0, 0, 90);
-                break;
-            case FaceMove.Lw2:
-                face = leftFace;
-                wedge = lrWedge;
-                rotation = new Vector3(0, 0, 180);
-                break;
-            case FaceMove.Rw:
-                face = rightFace;
-                wedge = lrWedge;
-                rotation = new Vector3(0, 0, -90);
-                break;
-            case FaceMove.Rwi:
-                face = rightFace;
-                wedge = lrWedge;
-                rotation = new Vector3(0, 0, 90);
-                break;
-            case FaceMove.Rw2:
-                face = rightFace;
-                wedge = lrWedge;
-                rotation = new Vector3(0, 0, 180);
-                break;
-            case FaceMove.Fw:
-                face = frontFace;
-                wedge = fbWedge;
-                rotation = new Vector3(0, 0, -90);
-                break;
-            case FaceMove.Fwi:
-                face = frontFace;
-                wedge = fbWedge;
-                rotation = new Vector3(0, 0, 90);
-                break;
-            case FaceMove.Fw2:
-                face = frontFace;
-                wedge = fbWedge;
-                rotation = new Vector3(0, 0, 180);
-                break;
-            case FaceMove.Bw:
-                face = backFace;
-                wedge = fbWedge;
-                rotation = new Vector3(0, 0, -90);
-                break;
-            case FaceMove.Bwi:
-                face = backFace;
-                wedge = fbWedge;
-                rotation = new Vector3(0, 0, 90);
-                break;
-            case FaceMove.Bw2:
-                face = backFace;
-                wedge = fbWedge;
-                rotation = new Vector3(0, 0, 180);
-                break;
         }
 
 
@@ -277,13 +203,6 @@ public class CubeController : MonoBehaviour
             face[i].transform.SetParent(face[0].transform);
         }
 
-        if (wedge != null)
-        {
-            for (int i = 0; i < 8; i++)
-            {
-                wedge[i].transform.SetParent(face[0].transform);
-            }
-        }
 
         Quaternion originalRotation = face[0].transform.rotation;
 
@@ -300,13 +219,6 @@ public class CubeController : MonoBehaviour
             face[i].transform.SetParent(transform);
         }
 
-        if (wedge != null)
-        {
-            for (int i = 0; i < 8; i++)
-            {
-                wedge[i].transform.SetParent(transform);
-            }
-        }
     }
 
     private IEnumerator AnimateMove(Transform pivot, float x, float y, float z)
@@ -318,7 +230,7 @@ public class CubeController : MonoBehaviour
 
         while (elapsed < rotationDuration)
         {
-            //Half the speed in which a double turn will take - makes each move take the same amount of time
+            //Double turns take twice as long to maintain a consistent rotation speed
             if (z == 180 || z == -180)
                 elapsed += Time.deltaTime / 2;
             else
@@ -340,11 +252,19 @@ public class CubeController : MonoBehaviour
     {
         if (isMoving)
             yield break;
+
         isMoving = true;
-        foreach (var move in list)
+
+        totalMoves = list.Count;
+        completedMoves = 0;
+
+        foreach (FaceMove move in list)
         {
             yield return StartCoroutine(ApplyMove(move));
+
+            completedMoves++;
         }
+
         isMoving = false;
     }
 
