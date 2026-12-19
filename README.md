@@ -1,55 +1,55 @@
-# Rubik's Cube Solver App
+# Rubik's Cube Solver
 
-## Overview
-This project is a Rubik’s Cube solving android application developed in Unity. It allows users to generate scrambled cube states and visualise a full solution in real time.
+An interactive Rubik's Cube solver developed in Unity for Android.
+The application uses Kociemba's two-phase algorithm to generate
+solutions and visualise each move in real time.
 
-The project focuses on combining algorithmic problem solving with an interactive, mobile-friendly interface. The solver operates on a custom cube representation and produces efficient move sequences which are animated for the user.
----
-
-## Demo
-
-![Demo](Solver.gif)
-
----
+![Solver Demo](Solver.gif)
 
 ## Features
 
 - Real-time 3D cube visualisation
-- Adjustable solve speed controls
-- Scramble generation
-- Mobile deployment (Android)
+- Random cube scrambling
+- Two-phase solving algorithm
+- Precomputed move and pruning tables
+- Adjustable playback speed and pausing
+- Solution progress tracking
 
----
+## Implementation
 
-## How It Works
+The cube is represented using a custom data structure which tracks
+the position and orientation of each corner and edge independently
+of the visual representation in Unity.
 
-### Cube Representation
-The cube is represented using structured data for corners and edges, tracking both position and orientation. This allows accurate simulation of all cube states.
+The solver uses Kociemba's two-phase algorithm, splitting the
+solving process into two separate search problems. Both phases use
+iterative deepening search alongside precomputed move and pruning
+tables to reduce the number of states explored.
 
-### Solving Approach - Old Pochmann
-The solver resolves the cube using a well known strategy, commonly used within human blindfolded solves:
-- Each sticker is encoded with a letter to identify it
-- Cube is analysed once at the start, with all moves generated at once
-- Edge pieces are placed into the correct position 1 by 1
-- Edge parity is detected and solved
-- Corners are placed into their correct positions
+The resulting sequence of moves is passed to a separate animation
+system.
 
-More information on the solving algorithm can be found here:  
-[Blind Solving Algorithms Guide](https://www.speedcubereview.com/blind-solving-algorithms.html)
+## Performance
 
-### Move System
-Moves are represented as discrete operations which can be:
-- Applied to the cube state
-- Stored as a sequence
-- Simplified by combining consecutive moves on the same face
+The solver was tested against 100 cubes, each scrambled using
+25 randomly selected moves.
 
-This reduces redundant moves and produces cleaner solutions.
+| Metric | Result |
+| --- | --- |
+| Successful solves | 100/100 |
+| Average solving time | 39.35 ms |
+| Maximum solving time | 266.08 ms |
+| Average solution length | 22.98 moves |
+| Maximum solution length | 25 moves |
 
----
+Benchmark timings exclude lookup table generation and animation.
 
-## Technical Details
+## Technologies
 
-- Built in Unity using C#
-- Custom cube state implementation (no external libraries)
-- Coroutine-based animation system for smooth playback
-- Move simplification system for optimisation
+- C#
+- Unity
+- Android
+
+## Project Page
+
+[Portfolio](https://joshmarkey.github.io/projects/rubiks-cube.html)
